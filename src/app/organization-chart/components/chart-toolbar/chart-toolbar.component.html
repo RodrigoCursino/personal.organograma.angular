@@ -1,0 +1,23 @@
+<div class="search">
+  <input
+    type="search"
+    placeholder="Buscar por nome…"
+    aria-label="Buscar nó por nome"
+    (input)="onSearchInput($any($event.target).value)"
+  />
+  @if (searching) {
+    <span class="count" aria-live="polite">{{ resultCount }} resultado(s)</span>
+  }
+</div>
+
+<div class="group" role="group" aria-label="Controles de zoom">
+  <button type="button" aria-label="Diminuir zoom" (click)="zoomOut.emit()">−</button>
+  <span class="zoom" aria-live="polite">{{ zoomPercent }}%</span>
+  <button type="button" aria-label="Aumentar zoom" (click)="zoomIn.emit()">+</button>
+  <button type="button" aria-label="Enquadrar tudo" (click)="fit.emit()">⤢</button>
+</div>
+
+<div class="group" role="group" aria-label="Expandir ou colapsar">
+  <button type="button" (click)="expandAll.emit()">Expandir tudo</button>
+  <button type="button" (click)="collapseAll.emit()">Colapsar tudo</button>
+</div>

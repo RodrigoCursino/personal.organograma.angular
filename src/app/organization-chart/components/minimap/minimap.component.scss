@@ -1,0 +1,29 @@
+:host {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  line-height: 0;
+}
+
+svg {
+  cursor: pointer;
+  display: block;
+}
+
+.dot {
+  fill: var(--ui-accent);
+  opacity: 0.55;
+}
+
+.viewport-rect {
+  fill: var(--ui-accent);
+  fill-opacity: 0.12;
+  stroke: var(--ui-accent);
+  stroke-width: 1.5;
+}

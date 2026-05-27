@@ -1,0 +1,18 @@
+<svg
+  [attr.width]="mapWidth"
+  [attr.height]="mapHeight"
+  (click)="onClick($event)"
+  role="img"
+  aria-label="Mini mapa de navegação"
+>
+  @for (d of dots(); track $index) {
+    <rect class="dot" [attr.x]="d.x" [attr.y]="d.y" [attr.width]="d.width" [attr.height]="d.height" rx="1"></rect>
+  }
+  <rect
+    class="viewport-rect"
+    [attr.x]="viewportRect().x"
+    [attr.y]="viewportRect().y"
+    [attr.width]="viewportRect().width"
+    [attr.height]="viewportRect().height"
+  ></rect>
+</svg>

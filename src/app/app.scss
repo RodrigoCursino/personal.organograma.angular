@@ -1,0 +1,60 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #ffffff;
+  color: #111827;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.page.dark {
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+  flex: 0 0 auto;
+}
+.page-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.selection {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.header-actions button {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.header-actions button:hover {
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.chart-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+}
+.chart-host app-organization-chart {
+  display: block;
+  height: 100%;
+}

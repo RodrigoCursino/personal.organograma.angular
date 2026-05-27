@@ -1,0 +1,53 @@
+<app-chart-toolbar
+  [zoomPercent]="zoomPercent()"
+  [resultCount]="store.matchedIds().size"
+  [searching]="store.searchTerm().length > 0"
+  (zoomIn)="onZoomIn()"
+  (zoomOut)="onZoomOut()"
+  (fit)="onFit()"
+  (expandAll)="onExpandAll()"
+  (collapseAll)="onCollapseAll()"
+  (searchChange)="onSearch($event)"
+/>
+
+<svg
+  #svgRef
+  class="canvas"
+  role="tree"
+  aria-label="Organograma"
+  (click)="onCanvasClick()"
+>
+  <g class="viewport" [attr.transform]="viewportTransform()">
+    <!-- Conexões -->
+    <g class="links">
+      @for (link of store.visibleLinks(); track link.id) {
+        <path class="link" [attr.d]="link.path" />
+      }
+    </g>
+
+    <!-- Nós (lazy: somente os visíveis na viewport) -->
+    @for (node of store.visibleNodes(); track node.id) {
+      <g
+        appOrgNode
+        [node]="node"
+        [width]="store.config().nodeWidth"
+        [height]="store.config().nodeHeight"
+        [selected]="store.selectedId() === node.id"
+        [inPath]="isInPath(node.id)"
+        [matched]="isMatched(node.id)"
+        [dimmed]="isDimmed(node.id)"
+        (selectNode)="onSelect($event)"
+        (toggleNode)="onToggle($event)"
+      ></g>
+    }
+  </g>
+</svg>
+
+<app-minimap
+  [nodes]="store.nodes()"
+  [bounds]="store.bounds()"
+  [transform]="store.transform()"
+  [viewport]="store.viewportSize()"
+  [config]="store.config()"
+  (navigate)="onMinimapNavigate($event)"
+/>

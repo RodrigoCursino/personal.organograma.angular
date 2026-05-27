@@ -1,0 +1,21 @@
+<div class="page" [class.dark]="darkMode()">
+  <header class="page-header">
+    <h1>Organograma</h1>
+    <div class="header-actions">
+      @if (selected(); as sel) {
+        <span class="selection">Selecionado: <strong>{{ sel.name }}</strong></span>
+      }
+      <button type="button" (click)="toggleDark()">
+        {{ darkMode() ? '☀ Claro' : '🌙 Escuro' }}
+      </button>
+    </div>
+  </header>
+
+  <main class="chart-host">
+    <app-organization-chart
+      [data]="data()"
+      [darkMode]="darkMode()"
+      (nodeSelected)="onNodeSelected($event)"
+    />
+  </main>
+</div>

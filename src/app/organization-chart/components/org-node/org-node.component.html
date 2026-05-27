@@ -1,0 +1,35 @@
+<svg:rect
+  class="card"
+  [attr.width]="width"
+  [attr.height]="height"
+  rx="12"
+  ry="12"
+  (click)="onCardClick($event)"
+></svg:rect>
+
+<!-- Faixa colorida lateral por tipo -->
+<svg:rect class="accent" x="0" y="0" width="6" [attr.height]="height" rx="3" ry="3"></svg:rect>
+
+<!-- Badge do tipo -->
+<svg:text class="type-badge" x="20" y="24">{{ typeLabel }}</svg:text>
+
+<!-- Nome -->
+<svg:text class="node-name" x="20" [attr.y]="height - 24">{{ displayName }}</svg:text>
+<svg:title>{{ node.name }}</svg:title>
+
+<!-- Botão de expandir/colapsar (apenas com filhos) -->
+@if (node.hasChildren) {
+  <svg:g
+    class="toggle"
+    [attr.transform]="'translate(' + (width - 22) + ',' + (height / 2) + ')'"
+    (click)="onToggle($event)"
+    role="button"
+    [attr.aria-label]="node.collapsed ? 'Expandir' : 'Colapsar'"
+  >
+    <svg:circle class="toggle-bg" r="11"></svg:circle>
+    <svg:line class="toggle-sign" x1="-5" y1="0" x2="5" y2="0"></svg:line>
+    @if (node.collapsed) {
+      <svg:line class="toggle-sign" x1="0" y1="-5" x2="0" y2="5"></svg:line>
+    }
+  </svg:g>
+}
