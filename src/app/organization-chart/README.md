@@ -1,8 +1,9 @@
 # organization-chart
 
-Componente Angular standalone para renderizar um **organograma empresarial interativo** a partir
-de um JSON hierárquico. Pronto para produção: SSR-friendly, `OnPush`, tipagem forte e suporte a
-milhares de nós via culling de viewport.
+Componente Angular standalone para **análise societária**: renderiza um organograma interativo de
+pessoas físicas (PF) e jurídicas (PJ) a partir de um JSON hierárquico, com painel lateral de
+detalhes. Pronto para produção: SSR-friendly, `OnPush`, tipagem forte e suporte a milhares de nós
+via culling de viewport.
 
 ## Uso
 
@@ -15,6 +16,7 @@ import { OrganizationChartComponent, type OrgNodeData } from './organization-cha
     <app-organization-chart
       [data]="data"
       [darkMode]="dark"
+      [showBackdrop]="true"
       (nodeSelected)="onSelect($event)"
     />
   `,
@@ -24,23 +26,33 @@ export class Page {
 }
 ```
 
-O host do componente ocupa 100% do contêiner pai — garanta que ele tenha altura definida.
+O host ocupa 100% do contêiner pai — garanta que ele tenha altura definida.
 
 ### API
 
-| Entrada/Saída    | Tipo                          | Descrição                                  |
-| ---------------- | ----------------------------- | ------------------------------------------ |
-| `[data]`         | `OrgNodeData[]`               | JSON hierárquico (suporta múltiplas raízes). |
-| `[config]`       | `Partial<OrgChartConfig>`     | Espaçamento, limites de zoom, margem de culling. |
-| `[darkMode]`     | `boolean`                     | Alterna o tema escuro.                     |
-| `(nodeSelected)` | `OrgChartNode`                | Emitido ao selecionar um nó.               |
+| Entrada/Saída    | Tipo                      | Descrição                                        |
+| ---------------- | ------------------------- | ------------------------------------------------ |
+| `[data]`         | `OrgNodeData[]`           | JSON hierárquico (suporta múltiplas raízes).     |
+| `[config]`       | `Partial<OrgChartConfig>` | Espaçamento, limites de zoom, margem de culling. |
+| `[darkMode]`     | `boolean`                 | Alterna o tema escuro.                           |
+| `[showBackdrop]` | `boolean`                 | Backdrop atrás do painel lateral (padrão true).  |
+| `(nodeSelected)` | `OrgChartNode`            | Emitido ao selecionar um nó.                     |
 
 ### Formato do JSON
 
 ```jsonc
-[{ "id": "1", "name": "Holding", "type": "holding", "children": [
-  { "id": "2", "name": "Filha A", "type": "empresa", "children": [] }
-]}]
+[{
+  "id": "1",
+  "name": "Holding XPTO",
+  "document": "12.345.678/0001-99",   // CPF ou CNPJ (formatado ou só dígitos)
+  "entityType": "company",             // 'company' | 'person'
+  "companyType": "holding",            // só PJ: holding|matriz|filial|subsidiaria|spe
+  "role": "Sócio",                     // só PF: cargo/função
+  "ownership": 60,                      // participação societária (%)
+  "linkedCompany": "…",                // empresa vinculada
+  "email": "…", "phone": "…", "address": "…",
+  "children": [ /* ... */ ]
+}]
 ```
 
 ## Arquitetura
@@ -48,54 +60,66 @@ O host do componente ocupa 100% do contêiner pai — garanta que ele tenha altu
 Separação em camadas, sem acoplamento ao DOM na lógica de negócio:
 
 - **`models/`** — interfaces fortemente tipadas. `OrgNodeData` (entrada) vs. `OrgChartNode`
-  (interno, já posicionado). Tipos extensíveis via union `OrgNodeType`.
+  (interno, com layout + referência ao `data`). `EntityType` distingue PF/PJ; `CompanyType` é
+  extensível.
 - **`utils/`** — funções **puras** (testáveis e SSR-safe):
-  - `layout.util.ts` — usa `d3-hierarchy` para posicionar a árvore (raiz sintética para múltiplas
-    raízes) e gera os paths (Bézier vertical) das conexões.
-  - `viewport.util.ts` — culling (quais nós estão na viewport) e cálculo de fit/center.
-- **`services/org-chart.store.ts`** — estado reativo com **signals**: dados, colapsados, seleção,
-  busca e transform. Todo o layout/links/destaque é `computed` derivado — recalcula só quando as
-  dependências mudam. Provido por instância de componente (`providers: [OrgChartStore]`).
+  - `layout.util.ts` — `d3-hierarchy` posiciona a árvore (raiz sintética p/ múltiplas raízes) e
+    gera os paths (Bézier vertical) das conexões.
+  - `viewport.util.ts` — culling (nós na viewport), fit e center.
+  - `document.util.ts` — detecção e formatação de CPF/CNPJ.
+- **`services/org-chart.store.ts`** — **estado centralizado** com signals: dados, colapsados,
+  seleção, **drawer**, **histórico**, busca e transform (zoom). Tudo derivado é `computed`
+  (layout, links, breadcrumb, nós relacionados, destaque). Provido por instância de componente.
 - **`components/`**:
-  - `organization-chart` — container. Único responsável por DOM/zoom: liga `d3-zoom` ao `<svg>`
+  - `organization-chart` — container. Única camada que toca o DOM: liga `d3-zoom` ao `<svg>`
     **apenas no browser** (`afterNextRender` + `isPlatformBrowser`), mede a viewport com
-    `ResizeObserver` e aplica o transform a um único `<g>`.
-  - `org-node` — card de um nó como `<g>` SVG (seletor de atributo `g[appOrgNode]`).
-  - `chart-toolbar` — busca (debounce) + zoom + expandir/colapsar.
+    `ResizeObserver`, aplica o transform a um único `<g>` e orquestra o painel.
+  - `organization-node` — card de um nó como `<g>` SVG (`g[appOrganizationNode]`), com ícone
+    PF/PJ, CPF/CNPJ e estilo distinto por tipo.
+  - `organization-toolbar` — busca (debounce) + zoom + expandir/colapsar.
+  - `organization-sidebar` — drawer de detalhes (ver abaixo).
   - `minimap` — visão geral + retângulo da viewport.
 
-**Fluxo de dados:** `data` → `store` → `computed(layout)` → template (`@for`). Eventos de UI
-(zoom/pan) atualizam `store.transform`; eventos de nó atualizam `collapsedIds`/`selectedId`.
+### Painel lateral (`organization-sidebar`)
 
-## Como adicionar novos tipos de nós
+- **Animação** de slide + fade via **Angular Animations** (`:enter`/`:leave`).
+- **Acessibilidade**: focus trap com `cdkTrapFocus` (CDK a11y), fechamento por **ESC**
+  (listener em nível de documento), `role="dialog"` + `aria-modal`.
+- **Responsivo**: largura `clamp(350px, 32vw, 500px)` no desktop; 100% em telas ≤ 640px, com
+  **swipe-to-close** (gestos de toque).
+- **Skeleton loading** enquanto "carrega" os detalhes (simula busca assíncrona via `effect`).
+- Exibe: documento, métricas (participação, vínculos), cargo, empresa vinculada, endereço,
+  telefone, email, **nós relacionados** (controladora + filhos clicáveis), **breadcrumb**
+  hierárquico e **histórico** de seleção. Botão **"Centralizar nó"**.
 
-1. Adicione o literal ao union em `models/org-node.model.ts`:
-   ```ts
-   export type OrgNodeType = 'holding' | 'empresa' | 'sociedade' | 'fundo';
-   ```
-2. Adicione o rótulo em `NODE_TYPE_LABEL`.
-3. Defina as cores no `org-node.component.scss` (tema claro e escuro):
-   ```scss
-   :host.type-fundo { --node-accent: #b45309; --node-bg: #fffbeb; --node-border: #fde68a; }
-   :host-context(.org-dark).type-fundo { --node-accent: #fbbf24; --node-bg: #422006; --node-border: #b45309; }
-   ```
+### Ícones
 
-Nenhuma mudança de lógica é necessária — o layout e a renderização são genéricos.
+Ícones são **SVG inline** (sem dependência externa) — decisão de performance: os nós no canvas são
+desenhados aos milhares, e instanciar componentes de biblioteca de ícones por nó seria custoso.
+Inline SVG anima no hover via CSS e é SSR-safe.
+
+## Como adicionar novos tipos de empresa
+
+1. Adicione o literal a `CompanyType` em `models/org-node.model.ts`.
+2. Adicione o rótulo em `COMPANY_TYPE_LABEL`.
+3. (Opcional) defina cores `--node-accent`/`--node-bg`/`--node-border` no SCSS do nó.
+
+Nenhuma mudança de lógica é necessária.
 
 ## Otimizações de performance
 
 - **`ChangeDetectionStrategy.OnPush`** em todos os componentes.
-- **Signals + `computed`** para reatividade de granularidade fina (sem `zone`-thrash).
+- **Signals + `computed`** para reatividade de granularidade fina.
 - **`@for (... ; track id)`** — equivalente de `trackBy`, evita recriar nós do DOM.
-- **Culling de viewport** — só os nós dentro da área visível (+ margem) são renderizados
-  (lazy rendering), suportando milhares de nós.
-- **Transform único** — zoom/pan aplicam um `transform` a um só `<g>` (composição na GPU),
-  sem recalcular o layout.
+- **Culling de viewport** — só os nós visíveis (+ margem) são renderizados (lazy rendering).
+- **Painel montado sob demanda** (`@if`) — abrir/fechar não re-renderiza a árvore; o esmaecimento
+  usa apenas troca de classe CSS.
+- **Transform único** — zoom/pan aplicam um `transform` a um só `<g>` (composição na GPU).
 - **Coalescência por `requestAnimationFrame`** — atualizações de transform durante o pan são
-  agrupadas em um frame para não saturar o ciclo de detecção de mudanças.
+  agrupadas em um frame.
 
 ## SSR
 
-A lógica de layout é JavaScript puro e roda no servidor (o markup inicial é renderizado).
-Acessos ao DOM (`d3-zoom`, `ResizeObserver`) são adiados para o browser via `afterNextRender` /
-`isPlatformBrowser`, então não há erros em ambiente sem `window`.
+Layout é JavaScript puro e roda no servidor (markup inicial renderizado). Acessos ao DOM (`d3-zoom`,
+`ResizeObserver`, timers do skeleton) são adiados para o browser via `afterNextRender` /
+`isPlatformBrowser`. O painel só é montado após interação, então não existe no SSR.

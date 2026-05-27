@@ -1,11 +1,13 @@
 import { computed, Injectable, signal } from '@angular/core';
 import {
+  type BreadcrumbItem,
   DEFAULT_ORG_CHART_CONFIG,
   type OrgChartConfig,
   type OrgChartNode,
   type OrgNodeData,
   type OrgTransform,
 } from '../models/org-node.model';
+import { stripDocument } from '../utils/document.util';
 import { computeLayout } from '../utils/layout.util';
 import { cullNodes, fitTransform, visibleCanvasRect } from '../utils/viewport.util';
 
@@ -20,6 +22,9 @@ export class OrgChartStore {
   readonly config = signal<OrgChartConfig>(DEFAULT_ORG_CHART_CONFIG);
   readonly collapsedIds = signal<ReadonlySet<string>>(new Set());
   readonly selectedId = signal<string | null>(null);
+  readonly drawerOpen = signal<boolean>(false);
+  /** Histórico de seleção (mais recente por último), sem duplicatas adjacentes. */
+  readonly selectionHistory = signal<readonly string[]>([]);
   readonly searchTerm = signal<string>('');
   readonly transform = signal<OrgTransform>({ x: 0, y: 0, k: 1 });
   readonly viewportSize = signal<{ width: number; height: number }>({
@@ -41,6 +46,47 @@ export class OrgChartStore {
     return map;
   });
 
+  /** Nó atualmente selecionado (ou null). */
+  readonly selectedNode = computed<OrgChartNode | null>(() => {
+    const id = this.selectedId();
+    return id ? (this.nodeById().get(id) ?? null) : null;
+  });
+
+  /** Nós relacionados ao selecionado: controladora (pai) + vínculos (filhos). */
+  readonly relatedNodes = computed<{ parent: OrgChartNode | null; children: OrgChartNode[] }>(
+    () => {
+      const node = this.selectedNode();
+      if (!node) return { parent: null, children: [] };
+      const map = this.nodeById();
+      const parent = node.parentId ? (map.get(node.parentId) ?? null) : null;
+      const children = this.nodes().filter((n) => n.parentId === node.id);
+      return { parent, children };
+    },
+  );
+
+  /** Caminho hierárquico (raiz → selecionado) para o breadcrumb. */
+  readonly breadcrumb = computed<BreadcrumbItem[]>(() => {
+    const trail: BreadcrumbItem[] = [];
+    const map = this.nodeById();
+    let id = this.selectedId();
+    while (id) {
+      const node = map.get(id);
+      if (!node) break;
+      trail.unshift({ id: node.id, name: node.data.name });
+      id = node.parentId;
+    }
+    return trail;
+  });
+
+  /** Itens do histórico de seleção resolvidos em nós (mais recente primeiro). */
+  readonly historyNodes = computed<OrgChartNode[]>(() => {
+    const map = this.nodeById();
+    return this.selectionHistory()
+      .map((id) => map.get(id))
+      .filter((n): n is OrgChartNode => !!n)
+      .reverse();
+  });
+
   /** Ids do nó selecionado até a raiz — usado para destacar o caminho. */
   readonly selectedPathIds = computed(() => {
     const path = new Set<string>();
@@ -55,16 +101,32 @@ export class OrgChartStore {
     return path;
   });
 
-  /** Ids que casam com o termo de busca (case/acento-insensível). */
+  /**
+   * Ids que casam com o termo de busca (case/acento-insensível).
+   * O documento é indexado com e sem máscara, então CPF/CNPJ (inclusive o
+   * alfanumérico) é encontrado digitando-se com ou sem pontuação.
+   */
   readonly matchedIds = computed(() => {
-    const term = normalize(this.searchTerm());
+    const raw = this.searchTerm();
+    const term = normalize(raw);
     const ids = new Set<string>();
     if (!term) return ids;
+    // Termo sem máscara para casar contra o documento normalizado.
+    const termDoc = normalize(stripDocument(raw));
     for (const n of this.nodes()) {
-      if (normalize(n.name).includes(term)) ids.add(n.id);
+      const doc = n.data.document ?? '';
+      const haystack = normalize(`${n.data.name} ${doc} ${stripDocument(doc)}`);
+      if (haystack.includes(term) || (!!termDoc && haystack.includes(termDoc))) {
+        ids.add(n.id);
+      }
     }
     return ids;
   });
+
+  /** Esmaece o restante da árvore quando o painel está aberto. */
+  readonly dimmedByDrawer = computed(
+    () => this.drawerOpen() && this.selectedId() !== null,
+  );
 
   /** Nós dentro da viewport (+ margem) — lazy rendering / culling. */
   readonly visibleNodes = computed(() => {
@@ -113,8 +175,27 @@ export class OrgChartStore {
     this.collapsedIds.set(ids);
   }
 
+  /** Seleciona um nó e abre o painel lateral; registra no histórico. */
   select(id: string | null): void {
     this.selectedId.set(id);
+    if (id) {
+      this.drawerOpen.set(true);
+      this.selectionHistory.update((prev) =>
+        prev[prev.length - 1] === id ? prev : [...prev, id],
+      );
+    } else {
+      this.drawerOpen.set(false);
+    }
+  }
+
+  /** Fecha o painel mantendo o nó destacado brevemente até a animação terminar. */
+  closeDrawer(): void {
+    this.drawerOpen.set(false);
+    this.selectedId.set(null);
+  }
+
+  getNode(id: string): OrgChartNode | undefined {
+    return this.nodeById().get(id);
   }
 
   search(term: string): void {

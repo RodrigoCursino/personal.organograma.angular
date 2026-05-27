@@ -1,37 +1,63 @@
 /**
- * Tipos e interfaces do organograma.
+ * Tipos e interfaces do organograma de análise societária.
  *
- * Para adicionar um novo tipo de nó:
- *   1. Inclua o literal em `OrgNodeType`.
- *   2. Defina a cor `--node-<tipo>` no SCSS (tema claro e escuro).
- *   3. (Opcional) mapeie um rótulo em `NODE_TYPE_LABEL`.
- * Nenhuma mudança de lógica é necessária.
+ * Para adicionar um novo tipo de empresa:
+ *   1. Inclua o literal em `CompanyType`.
+ *   2. Adicione o rótulo em `COMPANY_TYPE_LABEL`.
+ *   3. (Opcional) defina a cor `--accent-<tipo>` no SCSS do nó.
  */
-export type OrgNodeType = 'holding' | 'empresa' | 'sociedade';
 
-/** Rótulo legível por tipo, exibido no badge do card. */
-export const NODE_TYPE_LABEL: Record<OrgNodeType, string> = {
-  holding: 'Holding',
-  empresa: 'Empresa',
-  sociedade: 'Sociedade',
+/** Distingue pessoa jurídica de pessoa física. */
+export type EntityType = 'company' | 'person';
+
+/** Subtipo de pessoa jurídica (dirige o estilo corporativo). */
+export type CompanyType = 'holding' | 'matriz' | 'filial' | 'subsidiaria' | 'spe';
+
+export const ENTITY_TYPE_LABEL: Record<EntityType, string> = {
+  company: 'Pessoa Jurídica',
+  person: 'Pessoa Física',
 };
 
-/** Formato de ENTRADA: o JSON hierárquico recebido pelo componente. */
+export const COMPANY_TYPE_LABEL: Record<CompanyType, string> = {
+  holding: 'Holding',
+  matriz: 'Matriz',
+  filial: 'Filial',
+  subsidiaria: 'Subsidiária',
+  spe: 'SPE',
+};
+
+/**
+ * Formato de ENTRADA: o JSON hierárquico recebido pelo componente.
+ * Campos complementares são opcionais — o painel exibe apenas o que existir.
+ */
 export interface OrgNodeData {
   id: string;
   name: string;
-  type: OrgNodeType;
+  /** CPF (pessoa) ou CNPJ (empresa), formatado ou apenas dígitos. */
+  document?: string;
+  entityType: EntityType;
+  /** Apenas para `entityType === 'company'`. */
+  companyType?: CompanyType;
+  /** Cargo/função — apenas para pessoas. */
+  role?: string;
+  /** Participação societária em % (0–100). */
+  ownership?: number;
+  /** Empresa vinculada (texto livre, ex.: razão social da controladora). */
+  linkedCompany?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
   children?: OrgNodeData[];
 }
 
 /**
  * Nó INTERNO já posicionado pelo layout.
+ * Mantém referência ao `data` original para alimentar o painel sem cópias.
  * `x`/`y` são o canto superior-esquerdo do card (em unidades do canvas).
  */
 export interface OrgChartNode {
   id: string;
-  name: string;
-  type: OrgNodeType;
+  data: OrgNodeData;
   /** Coordenada X do canto superior-esquerdo do card. */
   x: number;
   /** Coordenada Y do canto superior-esquerdo do card. */
@@ -42,6 +68,8 @@ export interface OrgChartNode {
   parentId: string | null;
   /** Possui filhos no JSON original (independente de estar colapsado). */
   hasChildren: boolean;
+  /** Quantidade de filhos diretos (vínculos). */
+  childrenCount: number;
   /** Está colapsado (filhos ocultos). */
   collapsed: boolean;
 }
@@ -72,6 +100,12 @@ export interface OrgTransform {
   k: number;
 }
 
+/** Item de breadcrumb (caminho da raiz até o nó selecionado). */
+export interface BreadcrumbItem {
+  id: string;
+  name: string;
+}
+
 /** Opções de configuração do organograma. */
 export interface OrgChartConfig {
   nodeWidth: number;
@@ -87,11 +121,11 @@ export interface OrgChartConfig {
 }
 
 export const DEFAULT_ORG_CHART_CONFIG: OrgChartConfig = {
-  nodeWidth: 200,
-  nodeHeight: 72,
-  siblingGap: 32,
-  levelGap: 80,
+  nodeWidth: 248,
+  nodeHeight: 104,
+  siblingGap: 36,
+  levelGap: 96,
   minZoom: 0.1,
   maxZoom: 3,
-  cullMargin: 200,
+  cullMargin: 240,
 };

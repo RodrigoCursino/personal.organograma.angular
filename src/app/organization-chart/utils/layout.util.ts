@@ -32,7 +32,7 @@ export function computeLayout(
   const root: OrgNodeData = {
     id: SYNTHETIC_ROOT_ID,
     name: '',
-    type: 'holding',
+    entityType: 'company',
     children: data,
   };
 
@@ -59,17 +59,18 @@ export function computeLayout(
     const topLeftX = d.x - nodeWidth / 2;
     const topLeftY = (d.depth - 1) * (nodeHeight + levelGap);
 
-    const hasChildren = !!d.data.children && d.data.children.length > 0;
+    const childrenCount = d.data.children?.length ?? 0;
+    const hasChildren = childrenCount > 0;
     const node: OrgChartNode = {
       id: d.data.id,
-      name: d.data.name,
-      type: d.data.type,
+      data: d.data,
       x: topLeftX,
       y: topLeftY,
       depth: d.depth - 1,
       parentId:
         d.parent && d.parent.data.id !== SYNTHETIC_ROOT_ID ? d.parent.data.id : null,
       hasChildren,
+      childrenCount,
       collapsed: hasChildren && collapsedIds.has(d.data.id),
     };
     nodes.push(node);

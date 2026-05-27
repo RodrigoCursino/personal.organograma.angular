@@ -1,4 +1,4 @@
-<app-chart-toolbar
+<app-organization-toolbar
   [zoomPercent]="zoomPercent()"
   [resultCount]="store.matchedIds().size"
   [searching]="store.searchTerm().length > 0"
@@ -28,7 +28,7 @@
     <!-- Nós (lazy: somente os visíveis na viewport) -->
     @for (node of store.visibleNodes(); track node.id) {
       <g
-        appOrgNode
+        appOrganizationNode
         [node]="node"
         [width]="store.config().nodeWidth"
         [height]="store.config().nodeHeight"
@@ -51,3 +51,18 @@
   [config]="store.config()"
   (navigate)="onMinimapNavigate($event)"
 />
+
+<!-- Painel lateral: montado apenas quando há nó selecionado (anima entrada/saída) -->
+@if (store.drawerOpen() && store.selectedNode(); as selected) {
+  <app-organization-sidebar
+    [node]="selected"
+    [parent]="store.relatedNodes().parent"
+    [children]="store.relatedNodes().children"
+    [breadcrumb]="store.breadcrumb()"
+    [history]="store.historyNodes()"
+    [showBackdrop]="showBackdrop"
+    (closePanel)="onSidebarClose()"
+    (selectNode)="onSelect($event)"
+    (centerNode)="onSidebarCenter($event)"
+  />
+}

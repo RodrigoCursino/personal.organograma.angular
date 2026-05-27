@@ -9,12 +9,12 @@ import {
 
 /** Barra de ferramentas: busca, zoom, fit e expandir/colapsar tudo. */
 @Component({
-  selector: 'app-chart-toolbar',
+  selector: 'app-organization-toolbar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './chart-toolbar.component.html',
-  styleUrl: './chart-toolbar.component.scss',
+  templateUrl: './organization-toolbar.component.html',
+  styleUrl: './organization-toolbar.component.scss',
 })
-export class ChartToolbarComponent implements OnDestroy {
+export class OrganizationToolbarComponent implements OnDestroy {
   @Input() zoomPercent = 100;
   @Input() resultCount = 0;
   @Input() searching = false;

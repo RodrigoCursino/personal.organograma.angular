@@ -1,0 +1,182 @@
+:host {
+  display: block;
+  /* Anima o reposicionamento no expand/colapso. */
+  transition:
+    transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.3s ease;
+  cursor: pointer;
+  outline: none;
+}
+
+.card {
+  fill: var(--node-bg);
+  stroke: var(--node-border);
+  stroke-width: 1.5;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease,
+    filter 0.18s ease;
+}
+
+:host:hover .card {
+  filter: brightness(1.02) drop-shadow(0 6px 16px rgba(15, 23, 42, 0.12));
+  stroke: var(--node-accent);
+}
+
+.accent {
+  fill: var(--node-accent);
+}
+
+/* --- Ícone --- */
+.icon-bg {
+  fill: var(--node-accent);
+  opacity: 0.12;
+  transition:
+    opacity 0.18s ease,
+    transform 0.2s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.glyph {
+  fill: none;
+  stroke: var(--node-accent);
+  stroke-width: 1.8;
+}
+:host:hover .icon-bg {
+  opacity: 0.2;
+  transform: scale(1.08);
+}
+
+/* --- Textos --- */
+.type-badge {
+  fill: var(--node-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.node-name {
+  fill: var(--node-text);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.node-doc {
+  fill: var(--node-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.doc-kind {
+  fill: var(--node-accent);
+  font-weight: 700;
+}
+
+/* --- Pill de participação societária --- */
+.ownership {
+  pointer-events: none;
+}
+.own-bg {
+  fill: var(--node-accent);
+  opacity: 0.14;
+}
+.own-text {
+  fill: var(--node-accent);
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Pessoa Jurídica (corporativo, retângulo sólido) --- */
+:host.entity-company {
+  --node-accent: #0369a1;
+  --node-bg: #f0f9ff;
+  --node-border: #bae6fd;
+  --node-text: #0f172a;
+  --node-muted: #64748b;
+}
+:host.entity-company.company-holding {
+  --node-accent: #6d28d9;
+  --node-bg: #f5f3ff;
+  --node-border: #ddd6fe;
+}
+
+/* --- Pessoa Física (visual distinto: tom quente, traço pontilhado) --- */
+:host.entity-person {
+  --node-accent: #0f766e;
+  --node-bg: #f0fdfa;
+  --node-border: #99f6e4;
+  --node-text: #0f172a;
+  --node-muted: #5f7c79;
+}
+:host.entity-person .card {
+  stroke-dasharray: 4 3;
+}
+
+/* --- Estados --- */
+:host.is-selected .card,
+:host.in-path .card {
+  stroke: var(--node-accent);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+:host.is-selected .card {
+  filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.22));
+}
+:host.is-matched .card {
+  stroke: #f59e0b;
+  stroke-width: 3;
+}
+:host.is-dimmed {
+  opacity: 0.22;
+}
+
+/* --- Toggle --- */
+.toggle {
+  cursor: pointer;
+}
+.toggle-bg {
+  fill: var(--node-accent);
+  transition: r 0.15s ease;
+}
+.toggle:hover .toggle-bg {
+  r: 16;
+}
+.toggle-sign {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.toggle-count {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+/* --- Dark mode --- */
+:host-context(.org-dark).entity-company {
+  --node-accent: #38bdf8;
+  --node-bg: #0c2a3e;
+  --node-border: #0369a1;
+  --node-text: #e5e7eb;
+  --node-muted: #94a3b8;
+}
+:host-context(.org-dark).entity-company.company-holding {
+  --node-accent: #a78bfa;
+  --node-bg: #2e1065;
+  --node-border: #5b21b6;
+}
+:host-context(.org-dark).entity-person {
+  --node-accent: #2dd4bf;
+  --node-bg: #042f2a;
+  --node-border: #0f766e;
+  --node-text: #e5e7eb;
+  --node-muted: #8aa9a4;
+}

@@ -21,9 +21,10 @@ import {
   type OrgNodeData,
 } from '../../models/org-node.model';
 import { OrgChartStore } from '../../services/org-chart.store';
-import { ChartToolbarComponent } from '../chart-toolbar/chart-toolbar.component';
 import { MinimapComponent } from '../minimap/minimap.component';
-import { OrgNodeComponent } from '../org-node/org-node.component';
+import { OrganizationNodeComponent } from '../organization-node/organization-node.component';
+import { OrganizationSidebarComponent } from '../organization-sidebar/organization-sidebar.component';
+import { OrganizationToolbarComponent } from '../organization-toolbar/organization-toolbar.component';
 
 /**
  * Componente público do organograma.
@@ -38,7 +39,12 @@ import { OrgNodeComponent } from '../org-node/org-node.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.org-dark]': 'darkMode' },
   providers: [OrgChartStore],
-  imports: [OrgNodeComponent, ChartToolbarComponent, MinimapComponent],
+  imports: [
+    OrganizationNodeComponent,
+    OrganizationToolbarComponent,
+    OrganizationSidebarComponent,
+    MinimapComponent,
+  ],
   templateUrl: './organization-chart.component.html',
   styleUrl: './organization-chart.component.scss',
 })
@@ -58,6 +64,8 @@ export class OrganizationChartComponent {
     if (value) this.store.setConfig(value);
   }
   @Input() darkMode = false;
+  /** Exibir backdrop atrás do painel lateral. */
+  @Input() showBackdrop = true;
 
   @Output() readonly nodeSelected = new EventEmitter<OrgChartNode>();
 
@@ -185,14 +193,23 @@ export class OrganizationChartComponent {
   // --- Handlers de nós ---
   protected onSelect(id: string): void {
     this.store.select(id);
-    const node = this.store.nodes().find((n) => n.id === id);
+    this.centerNode(id);
+    const node = this.store.getNode(id);
     if (node) this.nodeSelected.emit(node);
   }
   protected onToggle(id: string): void {
     this.store.toggle(id);
   }
   protected onCanvasClick(): void {
-    this.store.select(null);
+    if (this.store.drawerOpen()) this.store.closeDrawer();
+  }
+
+  // --- Handlers do painel lateral ---
+  protected onSidebarClose(): void {
+    this.store.closeDrawer();
+  }
+  protected onSidebarCenter(id: string): void {
+    this.centerNode(id);
   }
 
   protected onMinimapNavigate(point: { x: number; y: number }): void {
@@ -218,6 +235,13 @@ export class OrganizationChartComponent {
     return this.store.matchedIds().has(id);
   }
   protected isDimmed(id: string): boolean {
-    return this.store.searchTerm().length > 0 && !this.store.matchedIds().has(id);
+    // Esmaece em dois cenários: busca ativa sem match, ou painel aberto fora do caminho.
+    if (this.store.searchTerm().length > 0 && !this.store.matchedIds().has(id)) {
+      return true;
+    }
+    if (this.store.dimmedByDrawer() && !this.store.selectedPathIds().has(id)) {
+      return true;
+    }
+    return false;
   }
 }

@@ -1,0 +1,80 @@
+<svg:rect
+  class="card"
+  [attr.width]="width"
+  [attr.height]="height"
+  rx="14"
+  ry="14"
+  (click)="onCardClick($event)"
+></svg:rect>
+
+<!-- Faixa colorida lateral por tipo -->
+<svg:rect class="accent" x="0" y="0" width="6" [attr.height]="height" rx="3" ry="3"></svg:rect>
+
+<!-- Ícone (empresa vs pessoa) -->
+<svg:g class="icon" transform="translate(18, 18)" aria-hidden="true">
+  <svg:circle class="icon-bg" cx="14" cy="14" r="18"></svg:circle>
+  @if (isCompany) {
+    <!-- Prédio corporativo -->
+    <svg:g class="glyph" transform="translate(5, 4)" stroke-linejoin="round" stroke-linecap="round">
+      <svg:path d="M1 19 V3 a1 1 0 0 1 1-1 h10 a1 1 0 0 1 1 1 v16" />
+      <svg:path d="M14 19 V8 a1 1 0 0 1 1-1 h3 a1 1 0 0 1 1 1 v11" />
+      <svg:path d="M0 19 H20" />
+      <svg:line x1="4" y1="5" x2="6" y2="5" />
+      <svg:line x1="9" y1="5" x2="11" y2="5" />
+      <svg:line x1="4" y1="9" x2="6" y2="9" />
+      <svg:line x1="9" y1="9" x2="11" y2="9" />
+      <svg:line x1="4" y1="13" x2="6" y2="13" />
+      <svg:line x1="9" y1="13" x2="11" y2="13" />
+      <svg:line x1="16" y1="11" x2="17" y2="11" />
+      <svg:line x1="16" y1="15" x2="17" y2="15" />
+    </svg:g>
+  } @else {
+    <!-- Pessoa física -->
+    <svg:g class="glyph" transform="translate(4, 4)" stroke-linejoin="round" stroke-linecap="round">
+      <svg:circle cx="10" cy="6" r="4" />
+      <svg:path d="M2 20 c0-4.4 3.6-7 8-7 s8 2.6 8 7" />
+    </svg:g>
+  }
+</svg:g>
+
+<!-- Badge do tipo -->
+<svg:text class="type-badge" x="58" y="26">{{ typeLabel }}</svg:text>
+
+<!-- Participação societária na empresa mãe -->
+@if (ownershipLabel) {
+  <svg:g class="ownership" [attr.transform]="'translate(' + (width - 14) + ', ' + (height - 30) + ')'">
+    <svg:rect class="own-bg" x="-52" y="0" width="52" height="22" rx="11" ry="11"></svg:rect>
+    <svg:text class="own-text" x="-26" y="15">{{ ownershipLabel }}</svg:text>
+    <svg:title>Participação societária na empresa mãe</svg:title>
+  </svg:g>
+}
+
+<!-- Nome -->
+<svg:text class="node-name" x="20" y="64">{{ displayName }}</svg:text>
+<svg:title>{{ node.data.name }}</svg:title>
+
+<!-- Documento (CPF/CNPJ) -->
+@if (documentFormatted) {
+  <svg:text class="node-doc" x="20" y="86">
+    <svg:tspan class="doc-kind">{{ documentKindLabel }}</svg:tspan> {{ documentFormatted }}
+  </svg:text>
+}
+
+<!-- Botão de expandir/colapsar (apenas com filhos) -->
+@if (node.hasChildren) {
+  <svg:g
+    class="toggle"
+    [attr.transform]="'translate(' + (width - 26) + ',' + (height / 2) + ')'"
+    (click)="onToggle($event)"
+    role="button"
+    [attr.aria-label]="(node.collapsed ? 'Expandir' : 'Colapsar') + ' ' + node.childrenCount + ' vínculos'"
+  >
+    <svg:circle class="toggle-bg" r="14"></svg:circle>
+    @if (node.collapsed) {
+      <!-- Colapsado: mostra a quantidade de vínculos ocultos -->
+      <svg:text class="toggle-count" x="0" y="1">{{ node.childrenCount }}</svg:text>
+    } @else {
+      <svg:line class="toggle-sign" x1="-5" y1="0" x2="5" y2="0" />
+    }
+  </svg:g>
+}

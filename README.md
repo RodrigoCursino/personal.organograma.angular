@@ -8,15 +8,22 @@ Construído com Angular 21 (standalone + SSR), `d3-hierarchy` (layout) e `d3-zoo
 
 ## Funcionalidades
 
-- **Árvore hierárquica** com conexões desenhadas dinamicamente e suporte a múltiplas raízes.
+- **Análise societária PF/PJ**: identificação visual de pessoa física (CPF) e jurídica (CNPJ),
+  com ícones e estilos distintos por tipo de entidade.
+- **Painel lateral animado** com detalhes do nó: documento, participação, cargo, empresa vinculada,
+  contatos, nós relacionados, breadcrumb hierárquico e histórico de seleção.
+  - slide + fade (Angular Animations), focus trap, fechamento por ESC, swipe-to-close no mobile,
+    skeleton de carregamento, backdrop opcional e dark mode.
+- **Árvore hierárquica** com conexões dinâmicas e suporte a múltiplas raízes.
 - **Colapsar/expandir** nós com animação suave.
 - **Zoom e pan** via scroll do mouse, trackpad, arrastar o canvas e botões `+` / `−`.
-- **Busca por nome** com destaque dos resultados e esmaecimento dos demais.
-- **Destaque do caminho** hierárquico ao selecionar um nó.
+- **Busca por nome/documento** com destaque dos resultados e esmaecimento dos demais.
+- **Destaque do caminho** hierárquico e da seleção; árvore esmaecida com o painel aberto.
 - **Mini mapa** de navegação com retângulo da viewport.
-- **Dark mode** e cores distintas por tipo de nó (`holding`, `empresa`, `sociedade`).
-- **Performance**: `OnPush`, signals, `trackBy` e culling de viewport (suporta milhares de nós).
-- **SSR-friendly** e acessibilidade básica (`role="tree"`, `aria-expanded`, navegação por teclado).
+- **Dark mode** e cores distintas por tipo (holding, subsidiária, filial, matriz, SPE, pessoa).
+- **Performance**: `OnPush`, signals, `trackBy`, culling de viewport e painel montado sob demanda
+  (abrir/fechar não re-renderiza a árvore).
+- **SSR-friendly** e acessibilidade (`role="tree"`/`dialog`, `aria-expanded`, teclado, focus trap).
 
 ## Pré-requisitos
 
@@ -58,9 +65,16 @@ import { OrganizationChartComponent, type OrgNodeData } from './organization-cha
 })
 export class Page {
   data: OrgNodeData[] = [
-    { id: '1', name: 'Holding', type: 'holding', children: [
-      { id: '2', name: 'Filha A', type: 'empresa', children: [] },
-    ]},
+    {
+      id: '1', name: 'Holding XPTO', document: '12.345.678/0001-99',
+      entityType: 'company', companyType: 'holding',
+      children: [
+        {
+          id: '2', name: 'João da Silva', document: '123.456.789-00',
+          entityType: 'person', role: 'Sócio', ownership: 60, children: [],
+        },
+      ],
+    },
   ];
 }
 ```
@@ -74,6 +88,7 @@ export class Page {
 | `[data]`         | `OrgNodeData[]`           | JSON hierárquico (suporta múltiplas raízes).     |
 | `[config]`       | `Partial<OrgChartConfig>` | Espaçamento, limites de zoom, margem de culling. |
 | `[darkMode]`     | `boolean`                 | Alterna o tema escuro.                           |
+| `[showBackdrop]` | `boolean`                 | Backdrop atrás do painel lateral (padrão true).  |
 | `(nodeSelected)` | `OrgChartNode`            | Emitido ao selecionar um nó.                     |
 
 ## Estrutura do projeto
